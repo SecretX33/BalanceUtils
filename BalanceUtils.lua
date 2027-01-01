@@ -28,7 +28,18 @@ local WRATH_ID          = 48461
 local STARFIRE_ID       = 48465
 --local STARFIRE          = GetSpellInfo(STARFIRE_ID)
 local MOONKIN_ID        = 24858
-local MOONKIN           = GetSpellInfo(MOONKIN_ID)
+local MOONKIN                            = GetSpellInfo(MOONKIN_ID)
+local CHAOTIC_SKYFLARE_DIAMOND_ID      = 41285
+local RELENTLESS_EARTHSIEGE_DIAMOND_ID = 41398
+local TALENT = {
+   naturesMajesty     = GetSpellInfo(35363),
+   wrathOfCenarius    = GetSpellInfo(33603),
+   moonfury           = GetSpellInfo(16896),
+   earthAndMoon       = GetSpellInfo(48506),
+   masterShapeshifter = GetSpellInfo(48411),
+   vengeance          = GetSpellInfo(16909),
+   improvedSwarm      = GetSpellInfo(57849),
+}
 
 local gainedLunarTime            = 0       -- When Lunar Eclipse was gained
 local lunarCD                    = 0       -- When Lunar Eclipse will be able to proc again
@@ -139,44 +150,53 @@ local function getSpellDamage(spellID)
    local spellType    = spellID == WRATH_ID and 4 or 7
    local spellPower   = GetSpellBonusDamage(spellType)
    local coefSP       = spellID == WRATH_ID and 0.571 or 1
-   local critChance   = math.min(1,math.max(0,GetSpellCritChance(spellType)/100))
+   local critChance   = math.min(1, math.max(0, GetSpellCritChance(spellType)/100))
    local isShapeshift = doesUnitHaveThisBuff("player", MOONKIN)
 
    --  Critical chance
-   critChance = critChance + (0.02 * getTalentPoints("Nature's Majesty"))
+   critChance = math.min(1, critChance + (0.02 * getTalentPoints(TALENT.naturesMajesty)))
    if spellID == STARFIRE_ID and isPlayerUnderLunar() then
       critChance = math.min(1, critChance + 0.4)
    end
 
    -- Coef spell power
-   if(spellID == WRATH_ID) then coefSP = coefSP + (0.02 * getTalentPoints("Wrath of Cenarius"))
-   else coefSP = coefSP + (0.04 * getTalentPoints("Wrath of Cenarius")) end
+   if(spellID == WRATH_ID) then coefSP = coefSP + (0.02 * getTalentPoints(TALENT.wrathOfCenarius))
+   else coefSP = coefSP + (0.04 * getTalentPoints(TALENT.wrathOfCenarius)) end
 
    -- Damage multiplier
-   local moonfury = getTalentPoints("Moonfury")~=3 and (0.03 * getTalentPoints("Moonfury")) or 0.1
-   local dmgMulti = 1 * (1 + moonfury) * (1 + (0.02 * getTalentPoints("Earth and Moon"))) * (1 + (isShapeshift and (0.02 * getTalentPoints("Master Shapeshifter")) or 0))
+   local moonfury = getTalentPoints(TALENT.moonfury)~=3 and (0.03 * getTalentPoints(TALENT.moonfury)) or 0.1
+   local dmgMulti = 1 * (1 + moonfury) * (1 + (0.02 * getTalentPoints(TALENT.earthAndMoon))) * (1 + (isShapeshift and (0.02 * getTalentPoints(TALENT.masterShapeshifter)) or 0))
    if spellID == WRATH_ID and isPlayerUnderSolar() then
       dmgMulti = dmgMulti * (1 + 0.4)
    end
 
    -- Critical multiplier
-   local critMulti = 1.5 + (0.1 * getTalentPoints("Vengeance"))
-   local headPiece = GetInventoryItemLink("player",1)
-   local headGem = headPiece and GetItemGem(headPiece,1)
-   if headGem == "Chaotic Skyflare Diamond" or headGem == "Relentless Earthsiege Diamond" then
+   local critMulti = 1.5 + (0.1 * getTalentPoints(TALENT.vengeance))
+   local headPiece = GetInventoryItemLink("player", 1)
+   local gemLink = nil
+   if headPiece then
+      gemLink = select(2, GetItemGem(headPiece, 1))
+   end
+   local gemID = gemLink and tonumber(gemLink:match("item:(%d+)"))
+
+   if gemID == CHAOTIC_SKYFLARE_DIAMOND_ID or gemID == RELENTLESS_EARTHSIEGE_DIAMOND_ID then
       critMulti = 1+((1.5*1.03-1) * critMulti)
    end
 
    local hit = (baseDmg + (spellPower * coefSP)) * dmgMulti
    local crit = hit * critMulti
-   --if buDebug then
-   --   send("----------------------")
-   --   send(select(1,GetSpellInfo(spellID)) ..  " spellPower is " .. spellPower)
-   --   send(select(1,GetSpellInfo(spellID)) ..  " critChance is " .. critChance)
-   --   send(select(1,GetSpellInfo(spellID)) ..  " coefSP is " .. coefSP)
-   --   send(select(1,GetSpellInfo(spellID)) .. " hit is " .. hit)
-   --   send(select(1,GetSpellInfo(spellID)) .. " crit is " .. crit)
-   --end
+   if buDebug then
+      --send("----------------------")
+      --for k, v in pairs(TALENT) do
+      --   send(k .. "points: " .. getTalentPoints(v))
+      --end
+      --send("has headpiece: " .. tostring(headPiece ~= nil) .. ", gemLink: " .. tostring(gemLink) .. ", gemID: " .. tostring(gemID))
+      --send(select(1,GetSpellInfo(spellID)) ..  " spellPower is " .. spellPower)
+      --send(select(1,GetSpellInfo(spellID)) ..  " critChance is " .. critChance)
+      --send(select(1,GetSpellInfo(spellID)) ..  " coefSP is " .. coefSP)
+      --send(select(1,GetSpellInfo(spellID)) .. " hit is " .. hit)
+      --send(select(1,GetSpellInfo(spellID)) .. " crit is " .. crit)
+   end
    return math.floor(((hit * (1 - critChance)) + (crit * critChance)))
 end
 
