@@ -161,7 +161,8 @@ local function getSpellDamage(spellID)
 
    -- Critical multiplier
    local critMulti = 1.5 + (0.1 * getTalentPoints("Vengeance"))
-   local headGem = GetItemGem(GetInventoryItemLink("player",1),1)
+   local headPiece = GetInventoryItemLink("player",1)
+   local headGem = headPiece and GetItemGem(headPiece,1)
    if headGem == "Chaotic Skyflare Diamond" or headGem == "Relentless Earthsiege Diamond" then
       critMulti = 1+((1.5*1.03-1) * critMulti)
    end
