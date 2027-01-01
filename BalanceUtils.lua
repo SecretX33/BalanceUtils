@@ -275,12 +275,10 @@ function BalanceUtils:COMBAT_LOG_EVENT_UNFILTERED(timestamp, event, srcGUID, src
       if spellID == LUNAR_ECLIPSE_ID then
          if buDebug then send("you just gained " .. (GetSpellLink(spellID) or "Unknown") .. ", very noice!") end
          gainedLunarTime = GetTime()
-         whenLunarWillFade = gainedLunarTime + getBuffExpirationTime("player", LUNAR_ECLIPSE)
          lunarCD = gainedLunarTime + 30
       elseif spellID == SOLAR_ECLIPSE_ID then
          if buDebug then send("you just gained " .. (GetSpellLink(spellID) or "Unknown") .. ", darn imagine if it was Lunar instead...") end
          gainedSolarTime = GetTime()
-         whenSolarWillFade = gainedSolarTime + getBuffExpirationTime("player", SOLAR_ECLIPSE)
          solarCD = gainedSolarTime + 30
       elseif spellID == HEROISM_ID then
          send(srcName .. " casted " .. (GetSpellLink(spellID) or "Unknown") .. ", go for the neck!")
