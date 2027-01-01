@@ -346,7 +346,7 @@ local function checkIfAddonShouldBeEnabled()
 end
 
 function BalanceUtils:PLAYER_TALENT_UPDATE()
-   if buDebug then send("you have changed your build to " .. groupTalentsLib:GetUnitTalentSpec(UnitName("player"))) end
+   if buDebug then send("you have changed your build to " .. tostring(groupTalentsLib:GetUnitTalentSpec(UnitName("player")))) end
    checkIfAddonShouldBeEnabled(self)
 end
 
