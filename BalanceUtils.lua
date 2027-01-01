@@ -29,6 +29,17 @@ local STARFIRE_ID       = 48465
 --local STARFIRE          = GetSpellInfo(STARFIRE_ID)
 local MOONKIN_ID        = 24858
 local MOONKIN           = GetSpellInfo(MOONKIN_ID)
+local CHAOTIC_SKYFLARE_DIAMOND_ID      = 41285
+local RELENTLESS_EARTHSIEGE_DIAMOND_ID = 41398
+local TALENT = {
+   naturesMajesty     = GetSpellInfo(35363),
+   wrathOfCenarius    = GetSpellInfo(33603),
+   moonfury           = GetSpellInfo(16896),
+   earthAndMoon       = GetSpellInfo(48506),
+   masterShapeshifter = GetSpellInfo(48411),
+   vengeance          = GetSpellInfo(16909),
+   improvedSwarm      = GetSpellInfo(57849),
+}
 
 local gainedLunarTime            = 0       -- When Lunar Eclipse was gained
 local lunarCD                    = 0       -- When Lunar Eclipse will be able to proc again
@@ -132,56 +143,66 @@ end
 
 local function getSpellDamage(spellID)
    if spellID==nil then send("spellID came nil inside function to get spell damage, report this");return 0; end
-   if spellID ~= WRATH_ID and spellID ~= STARFIRE_ID then send(format("addon tried to get damage from spell %s but its not programmed, report this"),(GetSpellLink() or tostring(spellID))); return 0; end
+   if spellID ~= WRATH_ID and spellID ~= STARFIRE_ID then send(format("addon tried to get damage from spell %s but its not programmed, report this",(GetSpellLink() or tostring(spellID)))); return 0; end
 
    -- 4 is nature and 7 is arcane
    local baseDmg      = spellID == WRATH_ID and 647 or 1132
    local spellType    = spellID == WRATH_ID and 4 or 7
    local spellPower   = GetSpellBonusDamage(spellType)
    local coefSP       = spellID == WRATH_ID and 0.571 or 1
-   local critChance   = math.min(1,math.max(0,GetSpellCritChance(spellType)/100))
+   local critChance   = math.min(1, math.max(0, GetSpellCritChance(spellType)/100))
    local isShapeshift = doesUnitHaveThisBuff("player", MOONKIN)
 
    --  Critical chance
-   critChance = critChance + (0.02 * getTalentPoints("Nature's Majesty"))
+   critChance = math.min(1, critChance + (0.02 * getTalentPoints(TALENT.naturesMajesty)))
    if spellID == STARFIRE_ID and isPlayerUnderLunar() then
       critChance = math.min(1, critChance + 0.4)
    end
 
    -- Coef spell power
-   if(spellID == WRATH_ID) then coefSP = coefSP + (0.02 * getTalentPoints("Wrath of Cenarius"))
-   else coefSP = coefSP + (0.04 * getTalentPoints("Wrath of Cenarius")) end
+   if(spellID == WRATH_ID) then coefSP = coefSP + (0.02 * getTalentPoints(TALENT.wrathOfCenarius))
+   else coefSP = coefSP + (0.04 * getTalentPoints(TALENT.wrathOfCenarius)) end
 
    -- Damage multiplier
-   local moonfury = getTalentPoints("Moonfury")~=3 and (0.03 * getTalentPoints("Moonfury")) or 0.1
-   local dmgMulti = 1 * (1 + moonfury) * (1 + (0.02 * getTalentPoints("Earth and Moon"))) * (1 + (isShapeshift and (0.02 * getTalentPoints("Master Shapeshifter")) or 0))
+   local moonfury = getTalentPoints(TALENT.moonfury)~=3 and (0.03 * getTalentPoints(TALENT.moonfury)) or 0.1
+   local dmgMulti = 1 * (1 + moonfury) * (1 + (0.02 * getTalentPoints(TALENT.earthAndMoon))) * (1 + (isShapeshift and (0.02 * getTalentPoints(TALENT.masterShapeshifter)) or 0))
    if spellID == WRATH_ID and isPlayerUnderSolar() then
       dmgMulti = dmgMulti * (1 + 0.4)
    end
 
    -- Critical multiplier
-   local critMulti = 1.5 + (0.1 * getTalentPoints("Vengeance"))
-   local headGem = GetItemGem(GetInventoryItemLink("player",1),1)
-   if headGem == "Chaotic Skyflare Diamond" or headGem == "Relentless Earthsiege Diamond" then
+   local critMulti = 1.5 + (0.1 * getTalentPoints(TALENT.vengeance))
+   local headPiece = GetInventoryItemLink("player", 1)
+   local gemLink = nil
+   if headPiece then
+      gemLink = select(2, GetItemGem(headPiece, 1))
+   end
+   local gemID = gemLink and tonumber(gemLink:match("item:(%d+)"))
+
+   if gemID == CHAOTIC_SKYFLARE_DIAMOND_ID or gemID == RELENTLESS_EARTHSIEGE_DIAMOND_ID then
       critMulti = 1+((1.5*1.03-1) * critMulti)
    end
 
    local hit = (baseDmg + (spellPower * coefSP)) * dmgMulti
    local crit = hit * critMulti
-   --if buDebug then
-   --   send("----------------------")
-   --   send(select(1,GetSpellInfo(spellID)) ..  " spellPower is " .. spellPower)
-   --   send(select(1,GetSpellInfo(spellID)) ..  " critChance is " .. critChance)
-   --   send(select(1,GetSpellInfo(spellID)) ..  " coefSP is " .. coefSP)
-   --   send(select(1,GetSpellInfo(spellID)) .. " hit is " .. hit)
-   --   send(select(1,GetSpellInfo(spellID)) .. " crit is " .. crit)
-   --end
+   if buDebug then
+      --send("----------------------")
+      --for k, v in pairs(TALENT) do
+      --   send(k .. "points: " .. getTalentPoints(v))
+      --end
+      --send("has headpiece: " .. tostring(headPiece ~= nil) .. ", gemLink: " .. tostring(gemLink) .. ", gemID: " .. tostring(gemID))
+      --send(select(1,GetSpellInfo(spellID)) ..  " spellPower is " .. spellPower)
+      --send(select(1,GetSpellInfo(spellID)) ..  " critChance is " .. critChance)
+      --send(select(1,GetSpellInfo(spellID)) ..  " coefSP is " .. coefSP)
+      --send(select(1,GetSpellInfo(spellID)) .. " hit is " .. hit)
+      --send(select(1,GetSpellInfo(spellID)) .. " crit is " .. crit)
+   end
    return math.floor(((hit * (1 - critChance)) + (crit * critChance)))
 end
 
 local function getSpellDPS(spellID)
    if spellID==nil then send("spellID came nil inside function to get spell dps, report this");return 0; end
-   if spellID ~= WRATH_ID and spellID ~= STARFIRE_ID then send(format("addon tried to get DPS from spell %s but its not programmed, report this"),(GetSpellLink() or tostring(spellID))); return 0; end
+   if spellID ~= WRATH_ID and spellID ~= STARFIRE_ID then send(format("addon tried to get DPS from spell %s but its not programmed, report this",(GetSpellLink() or tostring(spellID)))); return 0; end
 
    return math.floor(getSpellDamage(spellID)/math.max(1, getSpellCastTime(spellID)))
 end
@@ -254,12 +275,10 @@ function BalanceUtils:COMBAT_LOG_EVENT_UNFILTERED(timestamp, event, srcGUID, src
       if spellID == LUNAR_ECLIPSE_ID then
          if buDebug then send("you just gained " .. (GetSpellLink(spellID) or "Unknown") .. ", very noice!") end
          gainedLunarTime = GetTime()
-         whenLunarWillFade = gainedLunarTime + getBuffExpirationTime("player", LUNAR_ECLIPSE)
          lunarCD = gainedLunarTime + 30
       elseif spellID == SOLAR_ECLIPSE_ID then
          if buDebug then send("you just gained " .. (GetSpellLink(spellID) or "Unknown") .. ", darn imagine if it was Lunar instead...") end
          gainedSolarTime = GetTime()
-         whenSolarWillFade = gainedSolarTime + getBuffExpirationTime("player", SOLAR_ECLIPSE)
          solarCD = gainedSolarTime + 30
       elseif spellID == HEROISM_ID then
          send(srcName .. " casted " .. (GetSpellLink(spellID) or "Unknown") .. ", go for the neck!")
@@ -301,7 +320,6 @@ local function regForAllEvents()
 
    BalanceUtils:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
    BalanceUtils:RegisterEvent("PLAYER_REGEN_ENABLED")
-   BalanceUtils:RegisterEvent("PLAYER_TALENT_UPDATE")
 end
 
 local function unregFromAllEvents()
@@ -310,7 +328,6 @@ local function unregFromAllEvents()
 
    BalanceUtils:UnregisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
    BalanceUtils:UnregisterEvent("PLAYER_REGEN_ENABLED")
-   BalanceUtils:UnregisterEvent("PLAYER_TALENT_UPDATE")
 end
 
 -- Checks if addon should be enabled, and enable it if isn't enabled, and disable if it should not be enabled
@@ -327,7 +344,7 @@ local function checkIfAddonShouldBeEnabled()
 end
 
 function BalanceUtils:PLAYER_TALENT_UPDATE()
-   if buDebug then send("you have changed your build to " .. groupTalentsLib:GetUnitTalentSpec(UnitName("player"))) end
+   if buDebug then send("you have changed your build to " .. tostring(groupTalentsLib:GetUnitTalentSpec(UnitName("player")))) end
    checkIfAddonShouldBeEnabled(self)
 end
 
@@ -395,6 +412,7 @@ function BalanceUtils:ADDON_LOADED(addon)
    if buDebug then send("remember that debug mode is |cff00ff00ON|r.") end
 
    self:RegisterEvent("PLAYER_ENTERING_WORLD")
+   self:RegisterEvent("PLAYER_TALENT_UPDATE")
    self:UnregisterEvent("ADDON_LOADED")
 end
 
