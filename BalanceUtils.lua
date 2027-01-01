@@ -132,7 +132,7 @@ end
 
 local function getSpellDamage(spellID)
    if spellID==nil then send("spellID came nil inside function to get spell damage, report this");return 0; end
-   if spellID ~= WRATH_ID and spellID ~= STARFIRE_ID then send(format("addon tried to get damage from spell %s but its not programmed, report this"),(GetSpellLink() or tostring(spellID))); return 0; end
+   if spellID ~= WRATH_ID and spellID ~= STARFIRE_ID then send(format("addon tried to get damage from spell %s but its not programmed, report this",(GetSpellLink() or tostring(spellID)))); return 0; end
 
    -- 4 is nature and 7 is arcane
    local baseDmg      = spellID == WRATH_ID and 647 or 1132
@@ -181,7 +181,7 @@ end
 
 local function getSpellDPS(spellID)
    if spellID==nil then send("spellID came nil inside function to get spell dps, report this");return 0; end
-   if spellID ~= WRATH_ID and spellID ~= STARFIRE_ID then send(format("addon tried to get DPS from spell %s but its not programmed, report this"),(GetSpellLink() or tostring(spellID))); return 0; end
+   if spellID ~= WRATH_ID and spellID ~= STARFIRE_ID then send(format("addon tried to get DPS from spell %s but its not programmed, report this",(GetSpellLink() or tostring(spellID)))); return 0; end
 
    return math.floor(getSpellDamage(spellID)/math.max(1, getSpellCastTime(spellID)))
 end
