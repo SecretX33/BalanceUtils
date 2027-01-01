@@ -301,7 +301,6 @@ local function regForAllEvents()
 
    BalanceUtils:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
    BalanceUtils:RegisterEvent("PLAYER_REGEN_ENABLED")
-   BalanceUtils:RegisterEvent("PLAYER_TALENT_UPDATE")
 end
 
 local function unregFromAllEvents()
@@ -310,7 +309,6 @@ local function unregFromAllEvents()
 
    BalanceUtils:UnregisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
    BalanceUtils:UnregisterEvent("PLAYER_REGEN_ENABLED")
-   BalanceUtils:UnregisterEvent("PLAYER_TALENT_UPDATE")
 end
 
 -- Checks if addon should be enabled, and enable it if isn't enabled, and disable if it should not be enabled
@@ -395,6 +393,7 @@ function BalanceUtils:ADDON_LOADED(addon)
    if buDebug then send("remember that debug mode is |cff00ff00ON|r.") end
 
    self:RegisterEvent("PLAYER_ENTERING_WORLD")
+   self:RegisterEvent("PLAYER_TALENT_UPDATE")
    self:UnregisterEvent("ADDON_LOADED")
 end
 
